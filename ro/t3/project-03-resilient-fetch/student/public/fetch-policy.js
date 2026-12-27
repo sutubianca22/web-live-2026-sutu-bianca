@@ -19,8 +19,38 @@ export async function singleAttempt(fetchImpl, url, signal) {
 }
 
 export async function fetchWithPolicy(url, options = {}) {
-  // TODO: adăugați timeout, clasificarea reîncercărilor, backoff, curățare și contextul epuizării încercărilor.
-  const fetchImpl = options.fetchImpl ?? fetch;
-  const controller = options.createController?.() ?? new AbortController();
-  return singleAttempt(fetchImpl, url, controller.signal);
+  const {
+    fetchImpl = fetch,
+    timeoutMs = 1000,
+    retries = 2,
+    sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    createController = () => new AbortController(),
+    setTimer = (callback, ms) => setTimeout(callback, ms),
+    clearTimer = (id) => clearTimeout(id),
+  } = options;
+
+  const maxAttempts = retries + 1;
+
+  for (let attempt = 1; ; attempt++) {
+    const controller = createController();
+    const timer = setTimer(() => controller.abort(), timeoutMs);
+
+    try {
+      return await singleAttempt(fetchImpl, url, controller.signal);
+    } catch (error) {
+      if (!error.retryable && !controller.signal.aborted) {
+        throw error;
+      }
+      if (attempt === maxAttempts) {
+        throw new Error(
+          `request failed after ${attempt} attempts: ${error.message}`,
+          { cause: error },
+        );
+      }
+    } finally {
+      clearTimer(timer);
+    }
+
+    await sleep(50 * 2 ** (attempt - 1));
+  }
 }
