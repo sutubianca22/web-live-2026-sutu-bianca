@@ -1,10 +1,36 @@
 export function validateEnrollment(input) {
-  // TODO: normalize fields and return deterministic validation errors.
-  return { values: { ...input }, errors: {} };
+  const values = {
+    ...input,
+    name: String(input.name ?? "").trim(),
+    email: String(input.email ?? "").trim(),
+  };
+  const errors = {};
+
+  if (!values.name) {
+    errors.name = "Enter your name";
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) {
+    errors.email = "Enter a valid email address";
+  }
+  if (values.track !== "frontend" && values.track !== "backend") {
+    errors.track = "Choose a learning track";
+  }
+  if (values.terms !== true) {
+    errors.terms = "Accept the lab rules";
+  }
+
+  return { values, errors };
 }
 
 export function handleSubmission(input, ui) {
-  // TODO: coordinate error display/focus or one valid submission.
-  void ui;
-  return { ok: false, errors: validateEnrollment(input).errors };
+  const { values, errors } = validateEnrollment(input);
+  ui.setErrors(errors);
+
+  if (Object.keys(errors).length > 0) {
+    ui.focusSummary();
+    return { ok: false, errors };
+  }
+
+  ui.submit(values);
+  return { ok: true, values };
 }
