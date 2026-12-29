@@ -1,9 +1,22 @@
+import { useState } from "react";
+
+const fontSizes = [16, 20, 24];
+const initialPreferences = { compact: false, fontSize: 16 };
+
 export function useLiftedPreferences() {
-  // TODO: Implementează preferințele reactive și callback-urile fiecărei componente.
+  const [preferences, setPreferences] = useState(initialPreferences);
+
   return {
-    preferences: { compact: false, fontSize: 16 },
-    toggleLayout() {},
-    setFontSize() {},
-    reset() {}
+    preferences,
+    toggleLayout() {
+      setPreferences((current) => ({ ...current, compact: !current.compact }));
+    },
+    setFontSize(value) {
+      if (!fontSizes.includes(value)) return;
+      setPreferences((current) => ({ ...current, fontSize: value }));
+    },
+    reset() {
+      setPreferences(initialPreferences);
+    },
   };
 }
